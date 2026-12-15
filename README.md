@@ -3,9 +3,9 @@
 
 ## dependencies
 
-- `gcc` as compiler
-- `glfw`, opengl (glad.h by dav1d.de), and `freetype`, they are already
-  vendored with the project, and can be found in the `external/` directory.
+- `gcc` toolchain (for windows, read below)
+- `glfw`, `glad` as opengl loader, `freetype` for font rendering, and `imgui`
+    for rendering debug ui
 - `nob.h` by tsoding as the build system. [link to tsoding nob.h](https://github.com/tsoding/nob.h)
 
 ## build instructions
@@ -20,11 +20,11 @@ gcc nob.c -o nob
 the executable is compiled inside the `build/` directory. after building is
 finished run the executable as `./build/app`.
 
-NOTE for windows: as `gcc` is not natively available on windows you can install
-`gcc` through mingw, but this project uses winlibs which provides all the mingw
-binaries, so you might as well use that.
-
 ### for windows:
+
+NOTE for windows: as `gcc` is not natively available on windows you can install
+`gcc` through mingw, this project was made using winlibs, so using mingw may
+cause some issues.
 
 ```cmd
 gcc nob.c -o nob.exe
