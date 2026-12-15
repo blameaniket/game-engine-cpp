@@ -1,0 +1,10 @@
+build/
+external/
+compile_flags.txt
+nob
+nob.old
+.ignore
+
+nob.exe
+nob.exe.old
+imgui.ini

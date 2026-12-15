@@ -1,0 +1,87 @@
+#include "glad/glad.h"
+#include "GLFW/glfw3.h"
+
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <dwmapi.h>
+#define GLFW_EXPOSE_NATIVE_WIN32
+#include <GLFW/glfw3native.h>
+
+#ifndef DWMWA_USE_IMMERSIVE_DARK_MODE
+#define DWMWA_USE_IMMERSIVE_DARK_MODE 20
+#endif
+#endif
+
+#include <iostream>
+
+#include "imgui.h"
+#include "imgui_impl_glfw.h"
+
+#include "window.h"
+#include "input/input.h"
+
+Window window_init(Window_Opts window_opts) {
+    Window window {};
+    window.width = window_opts.window_width;
+    window.height = window_opts.window_height;
+    window.title = window_opts.title;
+    window.target_fps = window_opts.target_fps;
+
+    if (!glfwInit()) {
+        std::cout << std::format("[ERROR] Failed to initialize GLFW\n");
+        std::exit(EXIT_FAILURE);
+    }
+
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+#ifdef __APPLE__
+    glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
+#endif
+
+    window.handle = glfwCreateWindow(window.width, window.height, window.title.c_str(), NULL, NULL);
+    if (!window.handle) {
+        std::cout << std::format("[ERROR] Failed to create GLFW Window\n");
+        glfwTerminate();
+        std::exit(EXIT_FAILURE);
+    }
+
+#ifdef _WIN32
+    HWND hwnd = glfwGetWin32Window(window.handle);
+    BOOL use_dark_mode = TRUE;
+    DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, &use_dark_mode, sizeof(use_dark_mode));
+#endif
+
+    glfwMakeContextCurrent(window.handle);
+    glfwSwapInterval(1); // Enable V-Sync by default
+
+    if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
+        fprintf(stderr, "[ERROR] Failed to initialize GLAD OpenGL loader\n");
+        exit(EXIT_FAILURE);
+    }
+
+    glfwSetKeyCallback(window.handle, internal_key_callback_);
+    glfwSetMouseButtonCallback(window.handle, internal_mouse_button_callback_);
+
+
+    return window;
+}
+
+bool window_should_close(Window *window) {
+    return glfwWindowShouldClose(window->handle);
+}
+
+void window_poll_events() {
+    glfwPollEvents();
+}
+
+void window_swap_buffers(Window *window) {
+    glfwSwapBuffers(window->handle);
+}
+
+void window_destroy(Window *window) {
+    glfwDestroyWindow(window->handle);
+    glfwTerminate();
+}
+
