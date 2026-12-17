@@ -1,4 +1,5 @@
 #include "glad/glad.h"
+#define GLFW_INCLUDE_NONE
 #include "GLFW/glfw3.h"
 
 #include "renderer.h"
@@ -24,18 +25,14 @@ void renderer_init(Renderer *renderer) {
 
     ImGuiStyle& style = ImGui::GetStyle();
     ImGui::StyleColorsDark();
-    //ImGui::StyleColorsLight();
-    //style.FontSizeBase = 16.0f;           // Default to 13.0f when unspecified, which allows crisp legacy font for non-4K screens.
     style.FrameRounding = 3.0f;
     style.GrabRounding = 3.0f;
 
-    // Setup scaling
-    style.ScaleAllSizes(main_scale);        // Bake a fixed style scale. (until we have a solution for dynamic style scaling, changing this requires resetting Style + calling this again)
-    style.FontScaleDpi = main_scale;        // Set initial font scale. (in docking branch: using io.ConfigDpiScaleFonts=true automatically overrides this for every window depending on the current monitor)
-    io.ConfigDpiScaleFonts = true;          // [Experimental] Automatically overwrite style.FontScaleDpi in Begin() when Monitor DPI changes. This will scale fonts but _NOT_ scale sizes/padding for now.
-    io.ConfigDpiScaleViewports = true;      // [Experimental] Scale Dear ImGui and Platform Windows when Monitor DPI changes.
+    style.ScaleAllSizes(main_scale);
+    style.FontScaleDpi = main_scale;
+    io.ConfigDpiScaleFonts = true;
+    io.ConfigDpiScaleViewports = true;
 
-    // When viewports are enabled we tweak WindowRounding/WindowBg so platform windows can look identical to regular ones.
     if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable) {
         style.WindowRounding = 0.0f;
         style.Colors[ImGuiCol_WindowBg].w = 1.0f;
@@ -47,21 +44,21 @@ void renderer_init(Renderer *renderer) {
     ImGui_ImplOpenGL3_Init(glsl_version);
 
     renderer->shader[SHADER_BASIC_COLOR] = create_shader(
-            "src/shader/basic_color.vs",
-            "src/shader/basic_color.fs",
-            1, { { .index = 0, .name = "position" } });
+            "src/shaders/basic_color.vs",
+            "src/shaders/basic_color.fs",
+            1, (Vertex_Attribute[]){ { .index = 0, .name = "position" } });
 
     renderer->shader[SHADER_BASIC_TEXTURE] = create_shader(
-            "src/shader/basic_texture.vs",
-            "src/shader/basic_texture.fs",
-            2, { 
+            "src/shaders/basic_texture.vs",
+            "src/shaders/basic_texture.fs",
+            2, (Vertex_Attribute[]){
             { .index = 0, .name = "position" },
             { .index = 1, .name = "uv" },
             });
     renderer->shader[SHADER_TEXT] = create_shader(
-            "src/shader/text.vs",
-            "src/shader/text.fs",
-            2, { 
+            "src/shaders/text.vs",
+            "src/shaders/text.fs",
+            2, (Vertex_Attribute[]){
             { .index = 0, .name = "position" },
             { .index = 1, .name = "uv" },
             });
@@ -72,6 +69,7 @@ void renderer_init(Renderer *renderer) {
 }
 
 void renderer_begin_frame(Renderer *renderer) {
+    (void)renderer;
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplGlfw_NewFrame();
     ImGui::NewFrame();
@@ -87,7 +85,24 @@ void renderer_clear_background(Color clear_color) {
     glClear(GL_COLOR_BUFFER_BIT);
 }
 
+void draw_triangle(Renderer *renderer, vec2 point_a, vec2 point_b, vec2 point_c, Color color) {
+    vec2 vertices[3] = { point_a, point_b, point_c };
+    Shader shader = renderer->shader[SHADER_BASIC_COLOR];
+    if (!shader.handle) return;
+
+    glUseProgram(shader.handle);
+    GLint color_loc = glGetUniformLocation(shader.handle, "color");
+    if (color_loc >= 0) {
+        glUniform4f(color_loc, color.r / 255.0f, color.g / 255.0f, color.b / 255.0f, color.a / 255.0f);
+    }
+
+    vbo_buffer(&renderer->vbo, vertices, 0, sizeof(vertices));
+    vao_attr(&renderer->vao, &renderer->vbo, 0, 2, GL_FLOAT, sizeof(vec2), 0);
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+}
+
 void renderer_end_frame(Renderer *renderer) {
+    (void)renderer;
     ImGui::Render();
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 
@@ -113,4 +128,3 @@ void renderer_shutdown(Renderer *renderer) {
     vbo_destroy(&renderer->vbo);
     vbo_destroy(&renderer->ibo);
 }
-

@@ -23,6 +23,7 @@ struct Renderer {
 void renderer_init(Renderer *renderer);
 void renderer_begin_frame(Renderer *renderer);
 void renderer_clear_background(Color clear_color);
+void renderer_update(Renderer *renderer);
 void renderer_end_frame(Renderer *renderer);
 void renderer_shutdown(Renderer *renderer);
 

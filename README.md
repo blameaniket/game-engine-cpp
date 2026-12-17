@@ -1,19 +1,25 @@
 
 # getting started
 
-## dependencies
-
-- `gcc` toolchain (for windows, read below)
-- `glfw`, `glad` as opengl loader, `freetype` for font rendering, and `imgui`
-    for rendering debug ui
-- `nob.h` by tsoding as the build system. [link to tsoding nob.h](https://github.com/tsoding/nob.h)
-
 ## build instructions
 
-to build the project do the following:
+clone the repo recusively to recursively pull all its dependencies
 
 ```bash
-gcc nob.c -o nob
+git clone --recursive https://github.com/blameaniket/game-engine-cpp <directory>
+```
+
+the following static libraries needs to be built before the main project can be built:
+- glfw: `external/glfw/build/src/libglfw3.a` this is built through the glfw's own cmake
+- glad: `build/glad/libglad.a` if not present the build system detects it and builds it
+- imgui: `build/imgui/libimgui.a` same with it also, if not present the build system detects it and builds it
+- freetype: `external/freetype/objs/.libs/libfreetype.a` this is built through the freetypes makefile
+
+to build the project do the following, this project uses `nob.h` by tsoding as
+the build system. [link to tsoding nob.h](https://github.com/tsoding/nob.h)
+
+```bash
+clang++ nob.cpp -o nob
 ./nob
 ```
 
@@ -22,12 +28,8 @@ finished run the executable as `./build/app`.
 
 ### for windows:
 
-NOTE for windows: as `gcc` is not natively available on windows you can install
-`gcc` through mingw, this project was made using winlibs, so using mingw may
-cause some issues.
-
 ```cmd
-gcc nob.c -o nob.exe
+clang++ nob.cpp -o nob.exe
 .\nob.exe
 ```
 

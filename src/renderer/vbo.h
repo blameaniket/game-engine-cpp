@@ -1,6 +1,7 @@
 #ifndef VBO_H
 #define VBO_H
 
+#include <cstddef>
 #include "glad/glad.h"
 
 struct VBO {

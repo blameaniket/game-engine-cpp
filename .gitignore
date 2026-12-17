@@ -1,5 +1,9 @@
 build/
-external/
+
+external/freetype
+external/imgui
+external/glfw
+
 compile_flags.txt
 nob
 nob.old

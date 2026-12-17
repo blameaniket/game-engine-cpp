@@ -1,7 +1,10 @@
 #ifndef VAO_H
 #define VAO_H
 
+#include <cstddef>
 #include "glad/glad.h"
+
+#include "vbo.h"
 
 struct VAO {
     GLuint handle;

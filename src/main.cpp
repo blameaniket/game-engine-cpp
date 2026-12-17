@@ -36,6 +36,8 @@ int main() {
         renderer_begin_frame(&state.renderer);
         renderer_clear_background(clear_color);
 
+        draw_triangle( &state.renderer, {0, 1}, {-0.5, 0}, {0.5, 0}, get_color("#ff0000"));
+
         ImGui::Begin("Debug");
         ImGuiIO& io = ImGui::GetIO();
         ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);

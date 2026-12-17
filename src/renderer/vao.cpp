@@ -1,6 +1,8 @@
+#include <cstddef>
 #include "glad/glad.h"
 
 #include "vao.h"
+#include "vbo.h"
 
 void vao_init(VAO *vao) {
     glGenVertexArrays(1, &vao->handle);

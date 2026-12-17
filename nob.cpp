@@ -1,104 +1,119 @@
-
 #define NOB_IMPLEMENTATION
 #define NOB_STRIP_PREFIX
 #include "external/nob.h"
 
+Cmd cmd {};
+
+bool build_imgui() {
+    const char *imgui_modules[] = {
+        "imgui",
+        "imgui_demo",
+        "imgui_draw",
+        "imgui_tables",
+        "imgui_widgets",
+        "backends/imgui_impl_glfw",
+        "backends/imgui_impl_opengl3",
+    };
+    const char *imgui_obj_files[ARRAY_LEN(imgui_modules)] = {};
+
+    if (!mkdir_if_not_exists("build/imgui")) return false;
+    if (!mkdir_if_not_exists("build/imgui/backends")) return false;
+    for (size_t i = 0; i < ARRAY_LEN(imgui_modules); i++) {
+        const char *input_path = temp_sprintf("external/imgui/%s.cpp", imgui_modules[i]);
+        const char *output_path = temp_sprintf("build/imgui/%s.o", imgui_modules[i]);
+        imgui_obj_files[i] = output_path;
+
+        if (nob_needs_rebuild1(output_path, input_path)) {
+            cmd_append(&cmd,
+                    "clang++",
+                    "-Iexternal/imgui",
+                    "-Iexternal/imgui/backends",
+                    "-Iexternal/glfw/include",
+                    "-c", input_path,
+                    "-o", output_path);
+
+            if (!nob_cmd_run(&cmd, .dont_reset = false)) return false;
+        }
+    }
+
+    const char *archive_path = "build/imgui/libimgui.a";
+    if (nob_needs_rebuild(archive_path, imgui_obj_files, ARRAY_LEN(imgui_obj_files))) {
+        cmd.count = 0;
+        cmd_append(&cmd, "ar", "-crs", archive_path);
+        for (size_t i = 0; i < ARRAY_LEN(imgui_modules); i++) {
+            cmd_append(&cmd, imgui_obj_files[i]);
+        }
+        if (!nob_cmd_run(&cmd)) return false;
+    }
+
+    return true;
+}
+
+bool build_glad() {
+    if (!mkdir_if_not_exists("build/glad")) return false;
+
+    const char *input_path = "external/glad/src/glad.c";
+    const char *obj_path = "build/glad/glad.o";
+
+    if (nob_needs_rebuild1(obj_path, input_path)) {
+        cmd_append(&cmd, "clang", "-Iexternal/glad/include", "-c", input_path, "-o", obj_path);
+        if (!nob_cmd_run(&cmd, .dont_reset = false)) return false;
+    }
+
+    const char *archive_path = "build/glad/libglad.a";
+    if (nob_needs_rebuild1(archive_path, obj_path)) {
+        cmd.count = 0;
+        cmd_append(&cmd, "ar", "-crs", archive_path, obj_path);
+        if (!nob_cmd_run(&cmd)) return false;
+    }
+
+    return true;
+}
+
 int main(int argc, char **argv) {
     NOB_GO_REBUILD_URSELF(argc, argv);
-
-    const char *program_name = shift(argv, argc);
-    UNUSED(program_name);
-
-    const char *cpp_standard = "-std=c++23";
-    const char *compile_args[] = { "-Wall", "-Wextra" };
-    // const char *compile_args[] = { };
-    const char *include_dirs[] = {
-        "-I./external/",
-        "-I./external/glad/include/",
-        "-I./external/glfw/include/",
-        "-I./external/imgui/",
-        "-I./external/imgui/backends/",
-        "-I./external/freetype/include/",
-    };
-    const char *lib_dirs[] = {
-        "-L./external/glad/",
-        "-L./external/glfw/lib-mingw-w64/",
-        "-L./external/freetype/",
-        "-L./external/imgui/build/",
-    };
-    const char *libs[] = { "-lglfw3", "-lfreetype", "-lglad", "-lopengl32", 
-        "-lgdi32", "-lwinmm", "-limgui", "-ldwmapi" };
-
-    const char *binary_path = "build/app.exe";
-    const char *source_files[] = {
-        "src/main.cpp",
-        "src/input/input.cpp",
-        "src/window.cpp",
-        "src/renderer/renderer.cpp",
-        "src/renderer/shader.cpp",
-        "src/renderer/vao.cpp",
-        "src/renderer/vbo.cpp",
-        "src/utils/color.cpp",
-    };
-
-    bool should_run = false;
-    bool should_export_flags = false;
-    while (argc > 0) {
-        const char *arg = shift(argv, argc);
-        if (strcmp(arg, "run") == 0) {
-            should_run = true;
-        } else if (strcmp(arg, "export_compile_flags") == 0) {
-            should_export_flags = true;
-        } else {
-            nob_log(ERROR, "Unknown argument: %s", arg);
-            nob_log(INFO, "Usage: ./nob [run] [export_compile_flags]");
-            return 1;
-        }
-    }
-
-    if (should_export_flags) {
-        String_Builder sb = {0};
-
-        sb_append_cstr(&sb, cpp_standard);
-        sb_append_cstr(&sb, "\n");
-        for (size_t i = 0; i < ARRAY_LEN(compile_args); ++i) {
-            sb_append_cstr(&sb, compile_args[i]);
-            sb_append_cstr(&sb, "\n");
-        }
-
-        for (size_t i = 0; i < ARRAY_LEN(include_dirs); ++i) {
-            sb_append_cstr(&sb, include_dirs[i]);
-            sb_append_cstr(&sb, "\n");
-        }
-
-        if (!write_entire_file("compile_flags.txt", sb.items, sb.count)) return 1;
-        sb_free(sb);
-        nob_log(INFO, "Generated compile_flags.txt");
-        return 0;
-    }
-
     if (!mkdir_if_not_exists("build")) return 1;
+    if (!build_imgui()) return 1;
+    if (!build_glad()) return 1;
 
-    Cmd cmd = {0};
+    nob_log(NOB_INFO, "------------------------");
 
-    // actual build done here ----->
-    if (nob_needs_rebuild(binary_path, source_files, ARRAY_LEN(source_files))) {
-        cmd_append(&cmd, "clang++", cpp_standard);
-        da_append_many(&cmd, compile_args, ARRAY_LEN(compile_args));
-        da_append_many(&cmd, include_dirs, ARRAY_LEN(include_dirs));
-        da_append_many(&cmd, lib_dirs, ARRAY_LEN(lib_dirs));
+    cmd.count = 0;
+    cmd_append(&cmd, "clang++", "-std=c++20");
+    cmd_append(&cmd, "-Wextra", "-Wall");
+    cmd_append(&cmd,
+            "-Iexternal/glfw/include",
+            "-Iexternal/glad/include",
+            "-Iexternal/imgui",
+            "-Iexternal/imgui/backends",
+            "-Iexternal/freetype/include");
 
-        cmd_append(&cmd, "-o", binary_path);
-        da_append_many(&cmd, source_files, ARRAY_LEN(source_files));
+    cmd_append(&cmd,
+            "-Lexternal/glfw/build/src",
+            "-Lbuild/imgui",
+            "-Lexternal/freetype/objs/.libs",
+            "-Lbuild/glad");
 
-        da_append_many(&cmd, libs, ARRAY_LEN(libs));
-        if (!cmd_run(&cmd)) return 1;
-    }
+    cmd_append(&cmd, "-o", "build/app");
+    cmd_append(&cmd,
+            "src/main.cpp",
+            "src/window.cpp",
+            "src/input/input.cpp",
+            "src/renderer/renderer.cpp",
+            "src/renderer/shader.cpp",
+            "src/renderer/vao.cpp",
+            "src/renderer/vbo.cpp",
+            "src/utils/color.cpp");
 
-    if (should_run) {
-        cmd_append(&cmd, "./build/app.exe");
-        if (!cmd_run(&cmd)) return 1;
-    }
+    cmd_append(&cmd, "external/glad/src/glad.c");
+    cmd_append(&cmd, 
+            "-l:libglfw3.a", 
+            "-l:libglad.a", 
+            "-l:libfreetype.a", 
+            "-l:libimgui.a", 
+            "-lGL", "-lm");
+    if (!nob_cmd_run(&cmd)) return 1;
 
     return 0;
 }
+

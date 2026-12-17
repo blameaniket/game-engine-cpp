@@ -1,4 +1,5 @@
 #include "glad/glad.h"
+#define GLFW_INCLUDE_NONE
 #include "GLFW/glfw3.h"
 
 #ifdef _WIN32
@@ -14,6 +15,7 @@
 #endif
 
 #include <iostream>
+#include <format>
 
 #include "imgui.h"
 #include "imgui_impl_glfw.h"
