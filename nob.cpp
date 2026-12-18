@@ -91,7 +91,7 @@ int main(int argc, char **argv) {
     cmd_append(&cmd,
             "-Lexternal/glfw/build/src",
             "-Lbuild/imgui",
-            "-Lexternal/freetype/objs/.libs",
+            "-Lexternal/freetype/build",
             "-Lbuild/glad");
 
     cmd_append(&cmd, "-o", "build/app");
@@ -111,7 +111,7 @@ int main(int argc, char **argv) {
             "-l:libglad.a", 
             "-l:libfreetype.a", 
             "-l:libimgui.a", 
-            "-lGL", "-lm");
+            "-lopengl32", "-lgdi32", "-lwinmm","-ldwmapi");
     if (!nob_cmd_run(&cmd)) return 1;
 
     return 0;

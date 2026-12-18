@@ -3,6 +3,7 @@ build/
 external/freetype
 external/imgui
 external/glfw
+external/glad/libglad.a
 
 compile_flags.txt
 nob
