@@ -66,7 +66,6 @@ Window window_init(Window_Opts window_opts) {
     glfwSetKeyCallback(window.handle, internal_key_callback_);
     glfwSetMouseButtonCallback(window.handle, internal_mouse_button_callback_);
 
-
     return window;
 }
 

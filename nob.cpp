@@ -1,118 +1,63 @@
 #define NOB_IMPLEMENTATION
 #define NOB_STRIP_PREFIX
 #include "external/nob.h"
-
-Cmd cmd {};
-
-bool build_imgui() {
-    const char *imgui_modules[] = {
-        "imgui",
-        "imgui_demo",
-        "imgui_draw",
-        "imgui_tables",
-        "imgui_widgets",
-        "backends/imgui_impl_glfw",
-        "backends/imgui_impl_opengl3",
-    };
-    const char *imgui_obj_files[ARRAY_LEN(imgui_modules)] = {};
-
-    if (!mkdir_if_not_exists("build/imgui")) return false;
-    if (!mkdir_if_not_exists("build/imgui/backends")) return false;
-    for (size_t i = 0; i < ARRAY_LEN(imgui_modules); i++) {
-        const char *input_path = temp_sprintf("external/imgui/%s.cpp", imgui_modules[i]);
-        const char *output_path = temp_sprintf("build/imgui/%s.o", imgui_modules[i]);
-        imgui_obj_files[i] = output_path;
-
-        if (nob_needs_rebuild1(output_path, input_path)) {
-            cmd_append(&cmd,
-                    "clang++",
-                    "-Iexternal/imgui",
-                    "-Iexternal/imgui/backends",
-                    "-Iexternal/glfw/include",
-                    "-c", input_path,
-                    "-o", output_path);
-
-            if (!nob_cmd_run(&cmd, .dont_reset = false)) return false;
-        }
-    }
-
-    const char *archive_path = "build/imgui/libimgui.a";
-    if (nob_needs_rebuild(archive_path, imgui_obj_files, ARRAY_LEN(imgui_obj_files))) {
-        cmd.count = 0;
-        cmd_append(&cmd, "ar", "-crs", archive_path);
-        for (size_t i = 0; i < ARRAY_LEN(imgui_modules); i++) {
-            cmd_append(&cmd, imgui_obj_files[i]);
-        }
-        if (!nob_cmd_run(&cmd)) return false;
-    }
-
-    return true;
-}
-
-bool build_glad() {
-    if (!mkdir_if_not_exists("build/glad")) return false;
-
-    const char *input_path = "external/glad/src/glad.c";
-    const char *obj_path = "build/glad/glad.o";
-
-    if (nob_needs_rebuild1(obj_path, input_path)) {
-        cmd_append(&cmd, "clang", "-Iexternal/glad/include", "-c", input_path, "-o", obj_path);
-        if (!nob_cmd_run(&cmd, .dont_reset = false)) return false;
-    }
-
-    const char *archive_path = "build/glad/libglad.a";
-    if (nob_needs_rebuild1(archive_path, obj_path)) {
-        cmd.count = 0;
-        cmd_append(&cmd, "ar", "-crs", archive_path, obj_path);
-        if (!nob_cmd_run(&cmd)) return false;
-    }
-
-    return true;
-}
+#include "src_build/configurer.hpp"
 
 int main(int argc, char **argv) {
-    NOB_GO_REBUILD_URSELF(argc, argv);
+    NOB_GO_REBUILD_URSELF_PLUS(argc, argv, "external/nob.h", "src_build/configurer.hpp");
+
+    const char *program = shift_args(&argc, &argv);
+    (void)program;
+
+    nob_log(INFO, "--- STAGE 1 ---");
     if (!mkdir_if_not_exists("build")) return 1;
-    if (!build_imgui()) return 1;
-    if (!build_glad()) return 1;
 
-    nob_log(NOB_INFO, "------------------------");
+    if (argc > 0) {
+        const char *cmd_name = shift(argv, argc);
+        if (strcmp(cmd_name, "config") == 0) {
+            if (argc <= 0) {
+                nob_log(ERROR, "Usage: config <windows|linux>");
+                return 1;
+            }
+            const char *target = shift(argv, argc);
+            if (!generate_config_for_target(CONFIG_PATH, target)) return 1;
+            return 0;
+        }
+        nob_log(ERROR, "Unknown command `%s`", cmd_name);
+        return 1;
+    }
 
-    cmd.count = 0;
-    cmd_append(&cmd, "clang++", "-std=c++20");
-    cmd_append(&cmd, "-Wextra", "-Wall");
-    cmd_append(&cmd,
-            "-Iexternal/glfw/include",
-            "-Iexternal/glad/include",
-            "-Iexternal/imgui",
-            "-Iexternal/imgui/backends",
-            "-Iexternal/freetype/include");
+    if (file_exists(CONFIG_PATH) == 0) {
+        if (!generate_default_config(CONFIG_PATH)) return 1;
+    } else {
+        nob_log(INFO, "file `%s` already exists", CONFIG_PATH);
+    }
 
-    cmd_append(&cmd,
-            "-Lexternal/glfw/build/src",
-            "-Lbuild/imgui",
-            "-Lexternal/freetype/build",
-            "-Lbuild/glad");
+    if (!generate_config_logger(CONFIG_LOGGER_PATH)) return 1;
 
-    cmd_append(&cmd, "-o", "build/app");
-    cmd_append(&cmd,
-            "src/main.cpp",
-            "src/window.cpp",
-            "src/input/input.cpp",
-            "src/renderer/renderer.cpp",
-            "src/renderer/shader.cpp",
-            "src/renderer/vao.cpp",
-            "src/renderer/vbo.cpp",
-            "src/utils/color.cpp");
+    Cmd cmd = {0};
+    const char *stage2_src = nullptr;
+    const char *stage2_bin = nullptr;
 
-    cmd_append(&cmd, "external/glad/src/glad.c");
-    cmd_append(&cmd, 
-            "-l:libglfw3.a", 
-            "-l:libglad.a", 
-            "-l:libfreetype.a", 
-            "-l:libimgui.a", 
-            "-lopengl32", "-lgdi32", "-lwinmm","-ldwmapi");
-    if (!nob_cmd_run(&cmd)) return 1;
+#if defined(_WIN32)
+    stage2_src = "src_build/build_windows.cpp";
+    stage2_bin = "build/nob_stage2.exe";
+#else
+    stage2_src = "src_build/build_linux.cpp";
+    stage2_bin = "build/nob_stage2";
+#endif
+
+    cmd_append(&cmd, "clang++", "-std=c++20", "-Wall", "-Wextra", "-ggdb",
+            "-Wno-missing-field-initializers",
+            "-Wno-missing-braces",
+            "-Wno-missing-designated-field-initializers",
+            "-I.", "-Ibuild", "-Iexternal",
+            "-o", stage2_bin, stage2_src);
+    if (!cmd_run(&cmd)) return 1;
+
+    cmd_append(&cmd, stage2_bin);
+    da_append_many(&cmd, argv, argc);
+    if (!cmd_run(&cmd)) return 1;
 
     return 0;
 }

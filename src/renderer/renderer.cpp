@@ -44,20 +44,20 @@ void renderer_init(Renderer *renderer) {
     ImGui_ImplOpenGL3_Init(glsl_version);
 
     renderer->shader[SHADER_BASIC_COLOR] = create_shader(
-            "src/shaders/basic_color.vs",
-            "src/shaders/basic_color.fs",
+            "src/shaders/basic_color.vert",
+            "src/shaders/basic_color.frag",
             1, (Vertex_Attribute[]){ { .index = 0, .name = "position" } });
 
     renderer->shader[SHADER_BASIC_TEXTURE] = create_shader(
-            "src/shaders/basic_texture.vs",
-            "src/shaders/basic_texture.fs",
+            "src/shaders/basic_texture.vert",
+            "src/shaders/basic_texture.frag",
             2, (Vertex_Attribute[]){
             { .index = 0, .name = "position" },
             { .index = 1, .name = "uv" },
             });
     renderer->shader[SHADER_TEXT] = create_shader(
-            "src/shaders/text.vs",
-            "src/shaders/text.fs",
+            "src/shaders/text.vert",
+            "src/shaders/text.frag",
             2, (Vertex_Attribute[]){
             { .index = 0, .name = "position" },
             { .index = 1, .name = "uv" },

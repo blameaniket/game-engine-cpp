@@ -10,32 +10,32 @@ bool is_valid_mouse_button(int button) {
 }
 
 void internal_key_callback_(GLFWwindow *window, int key, int scancode, int action, int mods) {
+    (void)window; (void)scancode; (void)mods;
     if (!is_valid_key(key)) return;
 
-    Button &btn = state.window.input.key[key];
     if (action == GLFW_PRESS) {
-        if (!btn.down) {
-            btn.pressed = true;
+        if (!state.window.input.key[key].down) {
+            state.window.input.key[key].pressed = true;
         }
-        btn.down = true;
+        state.window.input.key[key].down = true;
     } else if (action == GLFW_RELEASE) {
-        btn.down = false;
-        btn.released = true;
+        state.window.input.key[key].down = false;
+        state.window.input.key[key].released = true;
     }
 }
 
 void internal_mouse_button_callback_(GLFWwindow *window, int button, int action, int mods) {
+    (void)window; (void)mods;
     if (!is_valid_mouse_button(button)) return;
 
-    Button &btn = state.window.input.mouse_button[button];
     if (action == GLFW_PRESS) {
-        if (!btn.down) {
-            btn.pressed = true;
+        if (!state.window.input.mouse_button[button].down) {
+            state.window.input.mouse_button[button].pressed = true;
         }
-        btn.down = true;
+        state.window.input.mouse_button[button].down = true;
     } else if (action == GLFW_RELEASE) {
-        btn.down = false;
-        btn.released = true;
+        state.window.input.mouse_button[button].down = false;
+        state.window.input.mouse_button[button].released = true;
     }
 }
 
