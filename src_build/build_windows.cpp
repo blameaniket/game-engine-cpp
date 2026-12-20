@@ -99,7 +99,7 @@ int main(int argc, char **argv) {
                "-Lbuild/glad",
                "-o", "build/app.exe",
                "src/main.cpp",
-               "src/window.cpp",
+               "src/window/window.cpp",
                "src/input/input.cpp",
                "src/renderer/renderer.cpp",
                "src/renderer/shader.cpp",

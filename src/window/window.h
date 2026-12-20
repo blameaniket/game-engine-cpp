@@ -6,7 +6,8 @@
 #define GLFW_INCLUDE_NONE
 #include "GLFW/glfw3.h"
 
-#include "input/input.h"
+#include "../input/input.h"
+#include "../imgui_layer/imgui_layer.h"
 
 struct Window_Opts {
     int window_width, window_height;
@@ -25,6 +26,7 @@ struct Window {
     float last_frame_time;
 
     Input input;
+    Imgui_Layer imgui_layer;
 };
 
 Window window_init(Window_Opts window_opts);

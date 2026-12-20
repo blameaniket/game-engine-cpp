@@ -21,7 +21,49 @@
 #include "imgui_impl_glfw.h"
 
 #include "window.h"
-#include "input/input.h"
+#include "../state.h"
+#include "../input/input.h"
+
+static void internal_framebuf_size_callback_(GLFWwindow *window, int width, int height) {
+    (void)window;
+    glViewport(0, 0, width, height);
+    state.window.width = width;
+    state.window.height = height;
+}
+
+static void internal_key_callback_(GLFWwindow *window, int key, int scancode, int action, int mods) {
+    (void)window; (void)scancode; (void)mods;
+    if (key < 0 && key > GLFW_KEY_LAST) return;
+
+    if (action == GLFW_PRESS) {
+        if (!state.window.input.key[key].down) {
+            state.window.input.key[key].pressed = true;
+        }
+        state.window.input.key[key].down = true;
+    } else if (action == GLFW_RELEASE) {
+        state.window.input.key[key].down = false;
+        state.window.input.key[key].released = true;
+    }
+}
+
+static void internal_mouse_button_callback_(GLFWwindow *window, int button, int action, int mods) {
+    (void)window; (void)mods;
+    if (button < 0 && button > GLFW_MOUSE_BUTTON_LAST) return;
+
+    if (action == GLFW_PRESS) {
+        if (!state.window.input.mouse_button[button].down) {
+            state.window.input.mouse_button[button].pressed = true;
+        }
+        state.window.input.mouse_button[button].down = true;
+    } else if (action == GLFW_RELEASE) {
+        state.window.input.mouse_button[button].down = false;
+        state.window.input.mouse_button[button].released = true;
+    }
+}
+
+static void internal_glfw_error_callback_(int code, const char *description) {
+    fprintf(stderr, "[ERROR] GLFW error %d: %s\n", code, description);
+}
 
 Window window_init(Window_Opts window_opts) {
     Window window {};
@@ -29,6 +71,8 @@ Window window_init(Window_Opts window_opts) {
     window.height = window_opts.window_height;
     window.title = window_opts.title;
     window.target_fps = window_opts.target_fps;
+
+    glfwSetErrorCallback(internal_glfw_error_callback_);
 
     if (!glfwInit()) {
         std::cout << std::format("[ERROR] Failed to initialize GLFW\n");
@@ -63,6 +107,7 @@ Window window_init(Window_Opts window_opts) {
         exit(EXIT_FAILURE);
     }
 
+    glfwSetFramebufferSizeCallback(window.handle, internal_framebuf_size_callback_);
     glfwSetKeyCallback(window.handle, internal_key_callback_);
     glfwSetMouseButtonCallback(window.handle, internal_mouse_button_callback_);
 

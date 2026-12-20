@@ -17,11 +17,8 @@ bool is_key_pressed(int key);
 bool is_key_held_down(int key);
 bool is_key_released(int key);
 
-bool is_mouse_pressed(int mouse);
-bool is_mouse_held_down(int mouse);
-bool is_mouse_released(int mouse);
-
-void internal_key_callback_(GLFWwindow *window, int key, int scancode, int action, int mods);
-void internal_mouse_button_callback_(GLFWwindow *window, int button, int action, int mods);
+bool is_mouse_pressed(int button);
+bool is_mouse_held_down(int button);
+bool is_mouse_released(int button);
 
 #endif // INPUT_H

@@ -90,8 +90,19 @@ void draw_triangle(Renderer *renderer, vec2 point_a, vec2 point_b, vec2 point_c,
     Shader shader = renderer->shader[SHADER_BASIC_COLOR];
     if (!shader.handle) return;
 
+    float width = (float)state.window.width;
+    float height = (float)state.window.height;
+
+    mat4 proj = mat4_ortho(0.0f, width, height, 0.0f, -1.0f, 1.0f);
+
     glUseProgram(shader.handle);
+    GLuint proj_loc = glGetUniformLocation(shader.handle, "projection");
     GLint color_loc = glGetUniformLocation(shader.handle, "color");
+
+    if (proj_loc >= 0) {
+        glUniformMatrix4fv(proj_loc, 1, GL_FALSE, proj.m);
+    }
+
     if (color_loc >= 0) {
         glUniform4f(color_loc, color.r / 255.0f, color.g / 255.0f, color.b / 255.0f, color.a / 255.0f);
     }
