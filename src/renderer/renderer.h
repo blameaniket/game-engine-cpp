@@ -19,6 +19,7 @@ struct Renderer {
     Shader shader[SHADER_COUNT];
     VAO vao;
     VBO vbo, ibo;
+    Color clear_color;
 };
 
 void renderer_init(Renderer *renderer);

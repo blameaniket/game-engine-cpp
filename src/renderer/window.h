@@ -6,8 +6,8 @@
 #define GLFW_INCLUDE_NONE
 #include "GLFW/glfw3.h"
 
-#include "../input/input.h"
-#include "../imgui_layer/imgui_layer.h"
+#include "input.h"
+#include "imgui_layer.h"
 
 struct Window_Opts {
     int window_width, window_height;

@@ -21,8 +21,8 @@
 #include "imgui_impl_glfw.h"
 
 #include "window.h"
+#include "input.h"
 #include "../state.h"
-#include "../input/input.h"
 
 static void internal_framebuf_size_callback_(GLFWwindow *window, int width, int height) {
     (void)window;
