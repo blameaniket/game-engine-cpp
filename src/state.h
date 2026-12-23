@@ -8,7 +8,6 @@
 struct State {
     Window window;
     Renderer renderer;
-    Game game;
 };
 
 extern State state;

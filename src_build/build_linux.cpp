@@ -84,37 +84,50 @@ int main(int argc, char **argv) {
     if (!build_imgui()) return 1;
     if (!build_glad()) return 1;
 
-    cmd.count = 0;
-    cmd_append(&cmd,
-               "clang++", "-std=c++20", "-Wextra", "-Wall", "-ggdb",
-               "-I.", "-Ibuild",
-               "-Iexternal/glfw/include",
-               "-Iexternal/glad/include",
-               "-Iexternal/imgui",
-               "-Iexternal/imgui/backends",
-               "-Iexternal/freetype/include",
-               "-Lexternal/glfw/build/src",
-               "-Lbuild/imgui",
-               "-Lexternal/freetype/build",
-               "-Lbuild/glad",
-               "-o", "build/app",
-               "src/main.cpp",
-               "src/game.cpp",
-               "src/renderer/window.cpp",
-               "src/renderer/input.cpp",
-               "src/renderer/renderer.cpp",
-               "src/renderer/shader.cpp",
-               "src/renderer/vao.cpp",
-               "src/renderer/vbo.cpp",
-               "src/renderer/imgui_layer.cpp",
-               "src/utils/color.cpp",
-               "src/utils/math.cpp",
-               "-l:libglfw3.a",
-               "-l:libglad.a",
-               "-l:libfreetype.a",
-               "-l:libimgui.a",
-               "-lGL", "-lX11", "-lpthread", "-ldl", "-lm");
+    const char *bin_path = "build/app";
+    const char *src_files[] = {
+        "src/main.cpp",
+        "src/game.cpp",
+        "src/renderer/window.cpp",
+        "src/renderer/input.cpp",
+        "src/renderer/renderer.cpp",
+        "src/renderer/texture.cpp",
+        "src/renderer/shader.cpp",
+        "src/renderer/vao.cpp",
+        "src/renderer/vbo.cpp",
+        "src/renderer/imgui_layer.cpp",
+        "src/utils/color.cpp",
+        "src/utils/math.cpp",
+    };
+    if (nob_needs_rebuild(bin_path, src_files, NOB_ARRAY_LEN(src_files))) {
+        cmd.count = 0;
+        cmd_append(&cmd, "clang++", "-std=c++20", "-Wextra", "-Wall", "-ggdb");
+        cmd_append(&cmd, 
+                "-I.", "-Ibuild",
+                "-Iexternal/glfw/include",
+                "-Iexternal/glad/include",
+                "-Iexternal/imgui",
+                "-Iexternal/imgui/backends",
+                "-Iexternal/freetype/include",
+                "-Lexternal/glfw/build/src",
+                "-Lbuild/imgui",
+                "-Lexternal/freetype/objs/.libs/",
+                "-Lbuild/glad");
 
-    if (!cmd_run(&cmd)) return 1;
+        cmd_append(&cmd, "-o", bin_path);
+        for (size_t i = 0; i < NOB_ARRAY_LEN(src_files); i++) {
+            cmd_append(&cmd, src_files[i]);
+        }
+
+        cmd_append(&cmd, 
+                "-l:libglfw3.a",
+                "-l:libglad.a",
+                "-l:libfreetype.a",
+                "-l:libimgui.a",
+                "-lGL", "-lX11", "-lpthread", "-ldl", "-lm");
+
+        if (!cmd_run(&cmd)) return 1;
+    }
+
     return 0;
 }

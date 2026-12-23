@@ -47,13 +47,15 @@ int main(int argc, char **argv) {
     stage2_bin = "build/nob_stage2";
 #endif
 
-    cmd_append(&cmd, "clang++", "-std=c++20", "-Wall", "-Wextra", "-ggdb",
-            "-Wno-missing-field-initializers",
-            "-Wno-missing-braces",
-            "-Wno-missing-designated-field-initializers",
-            "-I.", "-Ibuild", "-Iexternal",
-            "-o", stage2_bin, stage2_src);
-    if (!cmd_run(&cmd)) return 1;
+    if (nob_needs_rebuild1(stage2_bin, stage2_src)) {
+        cmd_append(&cmd, "clang++", "-std=c++20", "-Wall", "-Wextra", "-ggdb",
+                "-Wno-missing-field-initializers",
+                "-Wno-missing-braces",
+                "-Wno-missing-designated-field-initializers",
+                "-I.", "-Ibuild", "-Iexternal",
+                "-o", stage2_bin, stage2_src);
+        if (!cmd_run(&cmd)) return 1;
+    }
 
     cmd_append(&cmd, stage2_bin);
     da_append_many(&cmd, argv, argc);

@@ -13,7 +13,7 @@ void vbo_bind(VBO *vbo) {
     glBindBuffer(vbo->type, vbo->handle);
 }
 
-void vbo_buffer(VBO *vbo, void *data, size_t offset, size_t count) {
+void vbo_buffer(VBO *vbo, const void *data, size_t offset, size_t count) {
     vbo_bind(vbo);
     glBufferData(vbo->type, count - offset, data, vbo->dynamic ? GL_DYNAMIC_DRAW : GL_STATIC_DRAW);
 }

@@ -1,40 +1,59 @@
-#include "game.h"
 #include "state.h"
+#include "renderer/window.h"
 #include "renderer/renderer.h"
+#include "renderer/imgui_layer.h"
+#include "utils/color.h"
 
-struct Triangle {
-    vec2 v1, v2, v3;
-    Color color;
-};
+#include <iostream>
 
-static Triangle triangle = {0};
+#define SCALE 60
+#define WINDOW_WIDTH  (SCALE*16)
+#define WINDOW_HEIGHT (SCALE*10)
 
-void game_init(Game *game) {
-    (void)game;
+State state {};
+
+void game_init() {
+    state.renderer.textures[TEXTURE_RECT] = texture_load("assets/test.png", false, true);
+}
+
+void game_update() {
+    int size = 400;
+    int width = size;
+    int height = size;
+    int x = (state.window.width - width) / 2;
+    int y = (state.window.height - height) / 2;
+
+    draw_texture_rect(&state.renderer, &state.renderer.textures[TEXTURE_RECT], x, y, width, height);
+}
+
+void game_run() {
+    Window_Opts window_opts;
+    window_opts.window_width = WINDOW_WIDTH;
+    window_opts.window_height = WINDOW_HEIGHT;
+    window_opts.title = "hello world";
+    window_opts.target_fps = 60;
+    state.window = window_init(window_opts);
+    renderer_init(&state.renderer);
+    imgui_layer_init(&state.window.imgui_layer);
+
     const char *background = "#282828";
     state.renderer.clear_color = get_color(background);
 
-    int x = state.window.width;
-    triangle = {
-        .v1 = { static_cast<float>(x/2), 100 },
-        .v2 = { 200, 500 },
-        .v3 = { static_cast<float>(x - 200), 500 },
-        .color = get_color("#FF8033"),
-    };
+    game_init();
+    while (!window_should_close(&state.window)) {
+        window_poll_events();
+        if (is_key_pressed(GLFW_KEY_ESCAPE)) break;
 
-    imgui_layer_init(&state.window.imgui_layer);
-}
+        renderer_begin_frame(&state.renderer);
+        renderer_clear_background(state.renderer.clear_color);
+        game_update();
 
-void game_update(Game *game) {
-    (void)game;
-    renderer_clear_background(state.renderer.clear_color);
-    draw_triangle(&state.renderer, triangle.v1, triangle.v2, triangle.v3, triangle.color);
+        imgui_layer_update(&state.window.imgui_layer);
+        renderer_end_frame(&state.renderer);
+        window_swap_buffers(&state.window);
+    }
 
-    imgui_layer_update(&state.window.imgui_layer);
-}
-
-void game_shutdown(Game *game) {
-    (void)game;
     imgui_layer_destroy(&state.window.imgui_layer);
+    renderer_shutdown(&state.renderer);
+    window_destroy(&state.window);
 }
-
